@@ -1,0 +1,371 @@
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexusfit | Tu Estilista Digital</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-crema: #FCFBF7;
+            --accent: #1A1A1A;
+            --shadow-soft: 0 10px 30px rgba(0,0,0,0.05);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-crema);
+            color: var(--accent);
+            overflow: hidden;
+        }
+
+        .premium-card {
+            background: white;
+            border-radius: 24px;
+            box-shadow: var(--shadow-soft);
+            border: 1px solid rgba(0,0,0,0.03);
+        }
+
+        .wardrobe-item {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: grab;
+            user-select: none;
+        }
+
+        .wardrobe-item:active {
+            cursor: grabbing;
+            transform: scale(0.95);
+        }
+
+        .avatar-container {
+            position: relative;
+            width: 320px;
+            height: 600px;
+            background: rgba(255,255,255,0.5);
+            border-radius: 160px;
+            border: 2px dashed #E5E7EB;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: visible;
+        }
+
+        .placed-item {
+            position: absolute;
+            pointer-events: auto;
+            cursor: move;
+            transition: transform 0.2s ease;
+        }
+
+        /* Capas (Z-Index) */
+        .layer-base { z-index: 10; }    /* Pantalones */
+        .layer-mid { z-index: 20; }     /* Camisas */
+        .layer-top { z-index: 30; }     /* Chaquetas */
+
+        .clean-animation {
+            animation: sweep 0.8s ease-in-out forwards;
+        }
+
+        @keyframes sweep {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: translateY(-20px) scale(1.05); opacity: 0.5; }
+            100% { transform: translateY(100px) scale(0.8); opacity: 0; }
+        }
+
+        .glass-header {
+            background: rgba(252, 251, 247, 0.8);
+            backdrop-filter: blur(10px);
+            z-index: 50;
+        }
+
+        .custom-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #E5E7EB;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col">
+
+    <!-- Header Moderno -->
+    <header class="glass-header border-b border-gray-100 py-4 px-8 flex justify-between items-center fixed w-full top-0">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 bg-black rounded-full flex items-center justify-center">
+                <div class="w-3 h-3 bg-white rounded-full"></div>
+            </div>
+            <h1 class="text-xl font-bold tracking-tight">Nexusfit</h1>
+        </div>
+        
+        <div id="weather-widget" class="flex items-center gap-4 premium-card px-5 py-2">
+            <div class="flex items-center gap-2">
+                <span id="temp" class="text-lg font-semibold">22°C</span>
+                <span id="condition-icon">☀️</span>
+            </div>
+            <div class="h-4 w-[1px] bg-gray-200"></div>
+            <p id="recommendation" class="text-xs text-gray-500 max-w-[150px] leading-tight">
+                Día perfecto para una camisa ligera y jeans.
+            </p>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="flex-1 mt-24 px-8 pb-8 flex gap-8 overflow-hidden">
+        
+        <!-- Panel de Inventario (Izquierda) -->
+        <aside class="w-72 flex flex-col gap-6">
+            <div class="flex justify-between items-center">
+                <h2 class="text-sm font-bold uppercase tracking-widest text-gray-400">Armario</h2>
+                <button onclick="document.getElementById('file-upload').click()" class="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center hover:bg-black hover:text-white transition-colors" title="Subir Foto de Prenda">
+                    +
+                </button>
+                <input type="file" id="file-upload" class="hidden" accept="image/*">
+            </div>
+            
+            <div id="inventory" class="flex-1 overflow-y-auto custom-scroll pr-2 grid grid-cols-2 gap-4">
+                <!-- Los items se cargan por JS -->
+            </div>
+        </aside>
+
+        <!-- Probador Virtual (Centro) -->
+        <section class="flex-1 premium-card flex flex-col items-center justify-center relative overflow-hidden bg-gradient-to-b from-white to-gray-50">
+            <div class="absolute top-6 left-6 text-xs text-gray-400 font-medium bg-gray-100 px-3 py-1 rounded-full">
+                PROBADOR VIRTUAL
+            </div>
+
+            <div id="drop-zone" class="avatar-container">
+                <!-- SVG Avatar Silueta -->
+                <svg width="220" height="500" viewBox="0 0 200 500" fill="none" xmlns="http://www.w3.org/2000/svg" class="opacity-10">
+                    <path d="M100 20C115 20 125 35 125 50C125 65 115 80 100 80C85 80 75 65 75 50C75 35 85 20 100 20Z" fill="black"/>
+                    <path d="M100 85C70 85 45 105 45 140V240L65 420H135L155 240V140C155 105 130 85 100 85Z" fill="black"/>
+                </svg>
+                
+                <!-- Contenedor para prendas colocadas -->
+                <div id="outfit-canvas" class="absolute inset-0 pointer-events-none"></div>
+            </div>
+
+            <div class="mt-8 flex gap-4">
+                <div class="flex -space-x-2">
+                    <div class="w-8 h-8 rounded-full border-2 border-white bg-gray-200"></div>
+                    <div class="w-8 h-8 rounded-full border-2 border-white bg-gray-300"></div>
+                </div>
+                <p class="text-xs text-gray-400 self-center">Arrastra prendas para empezar a crear</p>
+            </div>
+        </section>
+
+        <!-- Panel de Control IA (Derecha) -->
+        <aside class="w-80 flex flex-col gap-6">
+            <div class="premium-card p-6 space-y-6">
+                <h3 class="text-sm font-bold uppercase tracking-widest text-gray-400">Panel Nexusfit IA</h3>
+                
+                <div class="space-y-3">
+                    <button id="ai-auto" class="w-full py-4 bg-black text-white rounded-2xl font-semibold flex items-center justify-center gap-3 hover:opacity-90 transition-all group">
+                        <span class="text-lg group-hover:rotate-12 transition-transform">✨</span>
+                        Auto-Outfit AI
+                    </button>
+                    
+                    <button id="save-calendar" class="w-full py-4 border border-gray-200 rounded-2xl font-semibold flex items-center justify-center gap-3 hover:bg-gray-50 transition-all">
+                        📅 Guardar en Calendario
+                    </button>
+                </div>
+
+                <div class="pt-6 border-t border-gray-100">
+                    <button id="clean-room" class="w-full py-4 bg-red-50 text-red-500 rounded-2xl font-semibold flex items-center justify-center gap-3 hover:bg-red-100 transition-all">
+                        🧹 Limpiar Habitación
+                    </button>
+                </div>
+            </div>
+
+            <!-- Market Info Mini -->
+            <div class="premium-card p-6 bg-blue-50/50 border-blue-100">
+                <h4 class="text-xs font-bold text-blue-600 uppercase mb-3">¿Por qué Nexusfit?</h4>
+                <ul class="space-y-3">
+                    <li class="text-xs leading-relaxed">
+                        <strong>Problema:</strong> Fatiga de decisión y subutilización del 80% de tu clóset.
+                    </li>
+                    <li class="text-xs leading-relaxed">
+                        <strong>Solución:</strong> Un estilista digital con IA y probador virtual para un consumo consciente.
+                    </li>
+                </ul>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Modal de Notificación -->
+    <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 bg-black text-white px-6 py-3 rounded-full text-sm font-medium opacity-0 pointer-events-none transition-all duration-300 transform translate-y-4">
+        Acción completada con éxito
+    </div>
+
+    <script>
+        // Datos de inventario simulados
+        const items = [
+            { id: 1, name: 'Camiseta Blanca', type: 'mid', color: '#FFFFFF', img: 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=200&auto=format&fit=crop' },
+            { id: 2, name: 'Jeans Azules', type: 'base', color: '#3B5998', img: 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=200&auto=format&fit=crop' },
+            { id: 3, name: 'Chaqueta Cuero', type: 'top', color: '#1A1A1A', img: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=200&auto=format&fit=crop' },
+            { id: 4, name: 'Camisa Lino', type: 'mid', color: '#E3DCCB', img: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=200&auto=format&fit=crop' },
+            { id: 5, name: 'Pantalón Negro', type: 'base', color: '#000000', img: 'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=200&auto=format&fit=crop' },
+            { id: 6, name: 'Gabardina', type: 'top', color: '#C2B280', img: 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=200&auto=format&fit=crop' }
+        ];
+
+        const inventoryEl = document.getElementById('inventory');
+        const canvas = document.getElementById('outfit-canvas');
+        const toast = document.getElementById('toast');
+
+        // Renderizar inventario
+        function renderInventory() {
+            inventoryEl.innerHTML = '';
+            items.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'wardrobe-item premium-card overflow-hidden h-32 flex flex-col relative group';
+                div.draggable = true;
+                div.dataset.id = item.id;
+                
+                div.innerHTML = `
+                    <img src="${item.img}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" alt="${item.name}">
+                    <div class="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div class="absolute bottom-2 left-2 bg-white/90 backdrop-blur px-2 py-0.5 rounded text-[10px] font-bold uppercase">
+                        ${item.type}
+                    </div>
+                `;
+
+                div.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/plain', item.id);
+                    div.style.opacity = '0.4';
+                });
+
+                div.addEventListener('dragend', () => {
+                    div.style.opacity = '1';
+                });
+
+                inventoryEl.appendChild(div);
+            });
+        }
+
+        // Lógica de Drag & Drop
+        const dropZone = document.getElementById('drop-zone');
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = '#000';
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.style.borderColor = '#E5E7EB';
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = '#E5E7EB';
+            const itemId = e.dataTransfer.getData('text/plain');
+            placeItem(itemId);
+        });
+
+        function placeItem(id) {
+            const item = items.find(i => i.id == id);
+            if (!item) return;
+
+            // Eliminar item previo del mismo tipo para evitar superposición extraña
+            const existing = document.querySelector(`.placed-${item.type}`);
+            if (existing) existing.remove();
+
+            const img = document.createElement('img');
+            img.src = item.img;
+            img.className = `placed-item placed-${item.type} pointer-events-auto`;
+            
+            // Lógica de capas
+            if (item.type === 'base') {
+                img.classList.add('layer-base');
+                img.style.width = '160px';
+                img.style.bottom = '40px';
+            } else if (item.type === 'mid') {
+                img.classList.add('layer-mid');
+                img.style.width = '180px';
+                img.style.top = '100px';
+            } else if (item.type === 'top') {
+                img.classList.add('layer-top');
+                img.style.width = '200px';
+                img.style.top = '90px';
+            }
+
+            // Hacer que los items colocados también sean removibles al hacer click
+            img.onclick = () => img.remove();
+
+            canvas.appendChild(img);
+            showToast(`Nexusfit: Añadido ${item.name}`);
+        }
+
+        // Botón Limpiar Habitación
+        document.getElementById('clean-room').addEventListener('click', () => {
+            const placed = document.querySelectorAll('.placed-item');
+            placed.forEach(el => {
+                el.classList.add('clean-animation');
+                setTimeout(() => el.remove(), 800);
+            });
+            showToast('¡Nexusfit ha despejado tu espacio! ✨');
+        });
+
+        // Botón Auto-Outfit AI (Simulación de colorimetría)
+        document.getElementById('ai-auto').addEventListener('click', () => {
+            // Limpiar primero
+            canvas.innerHTML = '';
+            
+            // Elegir un outfit coherente
+            const base = items.filter(i => i.type === 'base')[Math.floor(Math.random() * 2)];
+            const mid = items.filter(i => i.type === 'mid')[Math.floor(Math.random() * 2)];
+            const top = items.filter(i => i.type === 'top')[Math.floor(Math.random() * 2)];
+
+            setTimeout(() => placeItem(base.id), 100);
+            setTimeout(() => placeItem(mid.id), 400);
+            setTimeout(() => placeItem(top.id), 700);
+
+            showToast('Nexusfit IA generando combinación ganadora...');
+        });
+
+        // Botón Guardar Calendario
+        document.getElementById('save-calendar').addEventListener('click', () => {
+            showToast('Outfit agendado en Nexusfit 📅');
+        });
+
+        // Utilidades
+        function showToast(msg) {
+            toast.innerText = msg;
+            toast.style.opacity = '1';
+            toast.style.transform = 'translate(-50%, 0)';
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translate(-50%, 20px)';
+            }, 2500);
+        }
+
+        // Simulación Clima
+        function updateWeather() {
+            const temps = [16, 22, 28, 12];
+            const t = temps[Math.floor(Math.random() * temps.length)];
+            document.getElementById('temp').innerText = `${t}°C`;
+            const rec = document.getElementById('recommendation');
+            
+            if (t < 18) {
+                rec.innerText = "Hace fresco. Nexusfit sugiere usar una chaqueta o gabardina.";
+            } else if (t > 25) {
+                rec.innerText = "Día caluroso. Nexusfit recomienda prendas de lino.";
+            } else {
+                rec.innerText = "Clima templado. Camisa ligera y pantalones cómodos.";
+            }
+        }
+
+        // Inicialización
+        window.onload = () => {
+            renderInventory();
+            updateWeather();
+        };
+
+        // Simular subida de foto
+        document.getElementById('file-upload').addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                showToast('Prenda añadida a tu clóset de Nexusfit.');
+            }
+        });
+    </script>
+</body>
+</html>
